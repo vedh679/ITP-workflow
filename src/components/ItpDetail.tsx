@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAppStore } from '../store'
 import DocumentView from './DocumentView'
 import DocumentEditor from './DocumentEditor'
+import ExportItpModal from './ExportItpModal'
 import { libraryTemplates } from '../projectDocs'
 import type { DocBlock, Task, TaskItp } from '../types'
 
@@ -20,6 +21,7 @@ export default function ItpDetail({ task, itp, canEdit, canFill, onClose, onSave
   const { bmsDocuments, currentUser } = useAppStore()
   const [values, setValues] = useState<Record<string, string>>(itp.fieldValues)
   const [editing, setEditing] = useState<DocBlock[] | null>(null)   // the content being changed
+  const [exporting, setExporting] = useState(false)
 
   const latest = libraryTemplates(bmsDocuments).find((t) => t.id === itp.templateId)
   const newer = latest && latest.version !== itp.templateVersion
@@ -52,6 +54,8 @@ export default function ItpDetail({ task, itp, canEdit, canFill, onClose, onSave
             <>
               {canFill && <button onClick={() => onSave({ ...itp, fieldValues: values, ...stamp() })} disabled={!dirty} className={`${btn} bg-ink hover:bg-ink-soft disabled:opacity-40 text-white`}>Save entries</button>}
               {canEdit && <button onClick={() => setEditing(itp.blocks)} className={`${btn} bg-slate-800 hover:bg-slate-700 text-slate-200`}>Edit content</button>}
+              {/* in its own tab, the table view already has the export button */}
+              {onClose && <button onClick={() => setExporting(true)} className={`${btn} bg-slate-800 hover:bg-slate-700 text-slate-200`}>Export</button>}
             </>
           )}
         </div>
@@ -59,6 +63,8 @@ export default function ItpDetail({ task, itp, canEdit, canFill, onClose, onSave
           <p className="mt-3 text-xs rounded-xl bg-amber-50 text-amber-700 px-3 py-2">The BMS library now has v{latest!.version} of {itp.templateRef}. This ITP keeps its own content and is not changed automatically.</p>
         )}
       </div>
+
+      {exporting && <ExportItpModal task={task} onClose={() => setExporting(false)} />}
 
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-4xl mx-auto">

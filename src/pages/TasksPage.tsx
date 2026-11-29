@@ -11,7 +11,7 @@ import AddInspectionModal from '../components/AddInspectionModal'
 import InspectionDetail from '../components/InspectionDetail'
 import AppHeader from '../components/AppHeader'
 import { can, canAccessTasks } from '../access'
-import { itpFromTemplate, itpTemplate, libraryTemplates } from '../projectDocs'
+import { itpFromTemplate, itpTemplate } from '../projectDocs'
 import ItpDetail from '../components/ItpDetail'
 import TaskWorkflowBanner from '../components/TaskWorkflowBanner'
 
@@ -353,17 +353,14 @@ export default function TasksPage() {
           <div className="flex-1 overflow-hidden relative">
             {viewMode === 'mindmap' ? (
               <TaskMindMap
+                  key={selectedTask.id}
                   task={selectedTask}
                   onAddChecklist={handleAddChecklist}
                   onOpenChecklist={handleOpenChecklist}
                   onAddInspection={handleAddInspection}
                   onOpenInspection={(id) => setOpenInspectionId(id)}
                   inspectorNames={memberNameMap}
-                  itpDoc={selectedTask.itp ? {
-                    ref: `${selectedTask.itp.templateRef} · ${selectedTask.itp.templateTitle}`, version: selectedTask.itp.templateVersion,
-                    outdated: libraryTemplates(bmsDocuments).some((t) => t.id === selectedTask.itp!.templateId && t.version !== selectedTask.itp!.templateVersion),
-                  } : null}
-                  onOpenItpDoc={() => setItpOpen(true)}
+                  onOpenItp={selectedTask.itp ? () => setItpOpen(true) : undefined}
                   canAddChecklist={can(currentUser, project, 'checklist.manage')}
                   canAddInspection={can(currentUser, project, 'inspection.manage')}
                 />

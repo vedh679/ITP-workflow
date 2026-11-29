@@ -23,8 +23,7 @@ import type { Task, Inspection, InspectionType } from '../types'
 interface TaskNodeData extends Record<string, unknown> {
   label: string
   status: Task['status']
-  itpDoc?: { ref: string; version: string; outdated: boolean } | null
-  onOpenItpDoc?: () => void
+  onOpenItp?: () => void
 }
 interface ChecklistNodeData extends Record<string, unknown> {
   checklistId: string
@@ -48,6 +47,15 @@ export const INSPECTION_COLOR: Record<InspectionType, string> = {
   'QICC': '#E2634B', 'NOWRI': '#0B0B0B', 'Joint Inspection': '#D97706', 'Quality Inspection': '#6B6B6B',
 }
 
+// Fixed node sizes keep the columns, rows and connectors lined up
+const ROOT_W = 300, ROOT_H = 160
+const CARD_W = 260, CARD_H = 104
+const ADD_H = 52
+const COLUMN_GAP = 112   // between the ITP and each branch
+const ROW_GAP = 24
+
+const centred = { boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center' } as const
+
 // ── Task root node ────────────────────────────────────────────────
 function TaskNode({ data }: NodeProps) {
   const d = data as TaskNodeData
@@ -57,39 +65,32 @@ function TaskNode({ data }: NodeProps) {
 
   return (
     <div
+      onClick={d.onOpenItp}
+      title={d.onOpenItp ? 'Open the inspection and test plan' : undefined}
+      className={d.onOpenItp ? 'transition-transform hover:scale-[1.02]' : undefined}
       style={{
+        ...centred,
+        alignItems: 'center',
+        gap: 10,
+        width: ROOT_W,
+        height: ROOT_H,
         background: '#0B0B0B',
         border: `3px solid ${statusColor}`,
-        borderRadius: 16,
+        borderRadius: 18,
         padding: '16px 24px',
-        minWidth: 200,
         boxShadow: '0 12px 28px -10px rgba(0,0,0,0.45)',
         color: '#fff',
         textAlign: 'center',
-        cursor: 'default',
+        cursor: d.onOpenItp ? 'pointer' : 'default',
         userSelect: 'none',
       }}
     >
-      <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1 }}>
-        ITP
+      <div style={{ fontSize: 10, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 1.5 }}>Inspection &amp; Test Plan</div>
+      <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{d.label}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span style={{ background: statusColor + '33', color: statusColor, borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 600 }}>{d.status}</span>
+        {d.onOpenItp && <span style={{ fontSize: 11, fontWeight: 600, color: '#E2634B' }}>Open ITP ›</span>}
       </div>
-      <div style={{ fontWeight: 700, fontSize: 16 }}>{d.label}</div>
-      <div style={{
-        marginTop: 8, display: 'inline-block',
-        background: statusColor + '33', color: statusColor,
-        borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 600,
-      }}>
-        {d.status}
-      </div>
-      {d.itpDoc && (
-        <div onClick={(e) => { e.stopPropagation(); d.onOpenItpDoc?.() }} onDoubleClick={(e) => e.stopPropagation()}
-          title="Open this ITP's inspection and test plan"
-          style={{ marginTop: 10, padding: '6px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.1)', cursor: 'pointer', fontSize: 11, lineHeight: 1.35 }}>
-          <div style={{ opacity: 0.6, fontSize: 9, letterSpacing: 1, textTransform: 'uppercase' }}>Inspection &amp; Test Plan · open</div>
-          <div style={{ fontWeight: 600 }}>{d.itpDoc.ref}</div>
-          <div style={{ opacity: 0.6, fontSize: 10 }}>Started from template v{d.itpDoc.version}{d.itpDoc.outdated ? ' · newer template in the library' : ''}</div>
-        </div>
-      )}
       <Handle type="source" position={Position.Right} id="right"
         style={{ background: 'transparent', border: 'none', width: 1, height: 1 }} />
       <Handle type="source" position={Position.Left} id="left"
@@ -111,8 +112,10 @@ function ChecklistNode({ data }: NodeProps) {
         background: '#FFFFFF',
         border: `1.5px solid ${allDone ? '#16A34A' : '#E4E4E4'}`,
         borderRadius: 12,
+        ...centred,
         padding: '12px 16px',
-        minWidth: 200,
+        width: CARD_W,
+        height: CARD_H,
         boxShadow: '0 4px 16px -6px rgba(0,0,0,0.15)',
         color: '#262626',
         cursor: 'pointer',
@@ -133,7 +136,7 @@ function ChecklistNode({ data }: NodeProps) {
       <Handle type="target" position={Position.Left}
         style={{ background: 'transparent', border: 'none', width: 1, height: 1 }} />
 
-      <div style={{ fontWeight: 700, fontSize: 13, color: '#0B0B0B', marginBottom: 10 }}>{d.label}</div>
+      <div style={{ fontWeight: 700, fontSize: 13, color: '#0B0B0B', marginBottom: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.label}>{d.label}</div>
 
       <div style={{ background: '#F1F1F1', borderRadius: 4, height: 4, marginBottom: 6 }}>
         <div style={{
@@ -163,7 +166,10 @@ function AddChecklistNode({ data }: NodeProps) {
         background: 'transparent',
         border: '2px dashed #E4E4E4',
         borderRadius: 12,
-        padding: '10px 20px',
+        boxSizing: 'border-box',
+        width: CARD_W,
+        height: ADD_H,
+        justifyContent: 'center',
         cursor: 'pointer',
         color: '#8F8F8F',
         fontSize: 13,
@@ -204,8 +210,8 @@ function InspectionNode({ data }: NodeProps) {
     <div
       onClick={() => d.onOpen(i.id)}
       style={{
-        background: '#FFFFFF', border: `1.5px solid ${done ? '#16A34A' : '#E4E4E4'}`, borderRadius: 12,
-        padding: '12px 16px', width: 240, boxShadow: '0 4px 16px -6px rgba(0,0,0,0.15)', color: '#262626',
+        ...centred, background: '#FFFFFF', border: `1.5px solid ${done ? '#16A34A' : '#E4E4E4'}`, borderRadius: 12,
+        padding: '10px 16px', width: CARD_W, height: CARD_H, boxShadow: '0 4px 16px -6px rgba(0,0,0,0.15)', color: '#262626',
         cursor: 'pointer', transition: 'border-color 0.2s, box-shadow 0.2s', userSelect: 'none',
       }}
       onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.borderColor = color; el.style.boxShadow = '0 4px 24px rgba(0,0,0,0.18)' }}
@@ -219,7 +225,7 @@ function InspectionNode({ data }: NodeProps) {
         {done && <span style={{ fontSize: 10, fontWeight: 700, color: '#16A34A' }}>✓ Completed</span>}
       </div>
       <div style={{ fontWeight: 700, fontSize: 13, color: '#0B0B0B', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.title}</div>
-      <div style={{ fontSize: 10, color: '#8F8F8F', marginBottom: 8 }}>
+      <div style={{ fontSize: 10, color: '#8F8F8F', marginBottom: 6 }}>
         {new Date(i.date + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}{d.inspectorName ? ` · ${d.inspectorName}` : ''}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -238,7 +244,7 @@ function AddInspectionNode({ data }: NodeProps) {
     <div
       onClick={() => d.onAdd(d.taskId)}
       style={{
-        background: 'transparent', border: '2px dashed #E4E4E4', borderRadius: 12, padding: '10px 20px', width: 240,
+        background: 'transparent', border: '2px dashed #E4E4E4', borderRadius: 12, boxSizing: 'border-box', width: CARD_W, height: ADD_H,
         cursor: 'pointer', color: '#8F8F8F', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center',
         justifyContent: 'center', gap: 8, transition: 'border-color 0.2s, color 0.2s', userSelect: 'none',
       }}
@@ -248,6 +254,15 @@ function AddInspectionNode({ data }: NodeProps) {
       <Handle type="target" position={Position.Right}
         style={{ background: 'transparent', border: 'none', width: 1, height: 1 }} />
       <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Inspection
+    </div>
+  )
+}
+
+// Column heading above each branch
+function HeadingNode({ data }: NodeProps) {
+  return (
+    <div style={{ width: CARD_W, textAlign: 'center', fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', color: '#8F8F8F', userSelect: 'none' }}>
+      {String(data.label)}
     </div>
   )
 }
@@ -290,6 +305,7 @@ const nodeTypes = {
   addNode: AddChecklistNode,
   inspectionNode: InspectionNode,
   addInspectionNode: AddInspectionNode,
+  heading: HeadingNode,
 }
 
 const edgeTypes = {
@@ -305,61 +321,52 @@ interface Props {
   onAddInspection: (taskId: string) => void
   onOpenInspection: (inspectionId: string) => void
   inspectorNames: Record<string, string>   // member email → name
-  itpDoc?: TaskNodeData['itpDoc']
-  onOpenItpDoc?: () => void
+  onOpenItp?: () => void
   canAddChecklist: boolean
   canAddInspection: boolean
 }
 
-export default function TaskMindMap({ task, onAddChecklist, onOpenChecklist, onAddInspection, onOpenInspection, inspectorNames, canAddChecklist, canAddInspection, itpDoc, onOpenItpDoc }: Props) {
+export default function TaskMindMap({ task, onAddChecklist, onOpenChecklist, onAddInspection, onOpenInspection, inspectorNames, canAddChecklist, canAddInspection, onOpenItp }: Props) {
   const { initialNodes, initialEdges } = useMemo(() => {
-    const SPACING_Y = 120
-    const ROOT_X = 480          // leaves room for the inspections branch on the left
-    const TRUNK_X = ROOT_X + 280    // right-hand spine (checklists)
-    const CHECKLIST_X = ROOT_X + 320
-    const TRUNK_LEFT_X = ROOT_X - 40   // left-hand spine (inspections)
-    const INSPECTION_X = ROOT_X - 320  // 240px wide nodes end 80px left of the root
+    // The ITP is centred on (0, 0); each branch is a column centred on the same line
+    const ROW = CARD_H + ROW_GAP
+    const CHECKLIST_X = ROOT_W / 2 + COLUMN_GAP
+    const INSPECTION_X = -CHECKLIST_X - CARD_W
+    const TRUNK_X = ROOT_W / 2 + COLUMN_GAP / 2
+    const TRUNK_LEFT_X = -TRUNK_X
 
     const checklists = task.checklists
     const inspections = task.inspections ?? []
-    const rightBranches = checklists.length + 1
-    const leftBranches = inspections.length + 1
-    const totalHeight = Math.max(rightBranches, leftBranches) * SPACING_Y
-    // both branches are centred on the task node
-    const rightStart = (totalHeight - rightBranches * SPACING_Y) / 2
-    const leftStart = (totalHeight - leftBranches * SPACING_Y) / 2
-
-    // Root centered vertically against all branches
-    const rootCenterY = totalHeight / 2
-    const ROOT_NODE_HEIGHT = itpDoc ? 170 : 110
-    const rootY = rootCenterY - ROOT_NODE_HEIGHT / 2
+    const rightRows = checklists.length + (canAddChecklist ? 1 : 0)
+    const leftRows = inspections.length + (canAddInspection ? 1 : 0)
+    // top of a row of the given height, in a column of `rows` rows
+    const rowY = (idx: number, rows: number, height: number) => (idx - (rows - 1) / 2) * ROW - height / 2
+    // both headings sit level, above the taller column
+    const headingY = rowY(0, Math.max(leftRows, rightRows, 1), CARD_H) - 40
 
     const nodes: Node[] = [
       {
         id: 'root',
         type: 'taskNode',
-        position: { x: ROOT_X, y: rootY },
-        data: {
-          label: task.name,
-          status: task.status,
-          itpDoc,
-          onOpenItpDoc,
-        } as TaskNodeData,
+        position: { x: -ROOT_W / 2, y: -ROOT_H / 2 },
+        data: { label: task.name, status: task.status, onOpenItp } as TaskNodeData,
         draggable: true,
       },
     ]
+    const heading = (id: string, x: number, label: string) =>
+      nodes.push({ id, type: 'heading', position: { x, y: headingY }, data: { label }, draggable: false, selectable: false })
+    if (leftRows) heading('heading-inspections', INSPECTION_X, 'Inspections')
+    if (rightRows) heading('heading-checklists', CHECKLIST_X, 'Checklists')
 
     const edges: Edge[] = []
 
     checklists.forEach((cl, idx) => {
       const nodeId = `cl-${cl.id}`
       const completed = cl.items.filter((i) => i.completed).length
-      const nodeY = rightStart + idx * SPACING_Y
-
       nodes.push({
         id: nodeId,
         type: 'checklistNode',
-        position: { x: CHECKLIST_X, y: nodeY },
+        position: { x: CHECKLIST_X, y: rowY(idx, rightRows, CARD_H) },
         data: {
           checklistId: cl.id,
           label: cl.templateName,
@@ -375,8 +382,6 @@ export default function TaskMindMap({ task, onAddChecklist, onOpenChecklist, onA
         source: 'root',
         target: nodeId,
         type: 'treeEdge',
-        // sourceY will be rootCenterY (handle at center-right of root)
-        // targetY will be nodeY + NODE_CENTER (handle at center-left of checklist)
         data: { trunkX: TRUNK_X } as TreeEdgeData,
         style: { stroke: '#B8B8B8', strokeWidth: 1.5 },
       })
@@ -384,11 +389,10 @@ export default function TaskMindMap({ task, onAddChecklist, onOpenChecklist, onA
 
     // Add button — only visible to admins and managers
     if (canAddChecklist) {
-      const addY = rightStart + checklists.length * SPACING_Y
       nodes.push({
         id: 'add-node',
         type: 'addNode',
-        position: { x: CHECKLIST_X, y: addY },
+        position: { x: CHECKLIST_X, y: rowY(checklists.length, rightRows, ADD_H) },
         data: { taskId: task.id, onAdd: onAddChecklist } as AddNodeData,
         draggable: false,
       })
@@ -408,7 +412,7 @@ export default function TaskMindMap({ task, onAddChecklist, onOpenChecklist, onA
       nodes.push({
         id: nodeId,
         type: 'inspectionNode',
-        position: { x: INSPECTION_X, y: leftStart + idx * SPACING_Y },
+        position: { x: INSPECTION_X, y: rowY(idx, leftRows, CARD_H) },
         data: { inspection: insp, inspectorName: inspectorNames[insp.inspectedBy] ?? '', onOpen: onOpenInspection } as InspectionNodeData,
         draggable: true,
       })
@@ -421,7 +425,7 @@ export default function TaskMindMap({ task, onAddChecklist, onOpenChecklist, onA
     if (canAddInspection) {
       nodes.push({
         id: 'add-inspection-node', type: 'addInspectionNode',
-        position: { x: INSPECTION_X, y: leftStart + inspections.length * SPACING_Y },
+        position: { x: INSPECTION_X, y: rowY(inspections.length, leftRows, ADD_H) },
         data: { taskId: task.id, onAdd: onAddInspection } as AddNodeData,
         draggable: false,
       })
@@ -433,7 +437,7 @@ export default function TaskMindMap({ task, onAddChecklist, onOpenChecklist, onA
     }
 
     return { initialNodes: nodes, initialEdges: edges }
-  }, [task, onOpenChecklist, onAddChecklist, onAddInspection, onOpenInspection, inspectorNames, canAddChecklist, canAddInspection, itpDoc?.ref, itpDoc?.version, itpDoc?.outdated, onOpenItpDoc])
+  }, [task, onOpenChecklist, onAddChecklist, onAddInspection, onOpenInspection, inspectorNames, canAddChecklist, canAddInspection, onOpenItp])
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
@@ -459,7 +463,7 @@ export default function TaskMindMap({ task, onAddChecklist, onOpenChecklist, onA
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView
-        fitViewOptions={{ padding: 0.25 }}
+        fitViewOptions={{ padding: 0.12, maxZoom: 1 }}
         minZoom={0.3}
         maxZoom={2}
       >

@@ -4,6 +4,7 @@ import { can } from '../access'
 import { useAppStore } from '../store'
 import MemberPicker from './MemberPicker'
 import ItpDetail from './ItpDetail'
+import ExportItpModal from './ExportItpModal'
 import { INSPECTION_COLOR } from './TaskMindMap'
 
 type Sheet = 'itp' | 'details' | 'checklists' | 'inspections'
@@ -379,247 +380,6 @@ function EmptySheet({ message }: { message: string }) {
   )
 }
 
-// ── PDF export ────────────────────────────────────────────────────
-function buildPDF(
-  task: Task,
-  members: AppUser[],
-  selectedChecklists: string[],
-) {
-  const fmt = (iso?: string) => {
-    if (!iso) return '—'
-    return new Date(iso + (iso.includes('T') ? '' : 'T00:00:00'))
-      .toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-  }
-  const name = (email?: string) => {
-    if (!email) return '—'
-    return members.find((m) => m.email === email)?.name ?? email
-  }
-
-  const totalItems = task.checklists.reduce((s, cl) => s + cl.items.length, 0)
-  const doneItems  = task.checklists.reduce((s, cl) => s + cl.items.filter(i => i.completed).length, 0)
-  const doneLists  = task.checklists.filter(cl =>
-    cl.items.length > 0 && cl.items.every(i => i.completed) && (!cl.requiresSignature || !!cl.signature)
-  ).length
-  const pct = totalItems > 0 ? Math.round(doneItems / totalItems * 100) : 0
-
-  // ── ITP header table
-  const fields: [string, string][] = [
-    ['ITP Name',          task.name],
-    ['Description',        task.description || '—'],
-    ['Location',           task.location || '—'],
-    ['Due Date',           fmt(task.dueDate)],
-    ['Responsible Person', name(task.assignedTo)],
-    ['Status',             task.status],
-    ['Checklists',         `${doneLists} / ${task.checklists.length} complete`],
-    ['Items',              `${doneItems} / ${totalItems} complete (${pct}%)`],
-    ['Created',            fmt(task.createdAt)],
-  ]
-  const itpRows = fields.map(([k, v]) => `
-    <tr>
-      <td style="padding:7px 10px;font-size:11px;font-weight:600;color:#475569;text-transform:uppercase;
-          letter-spacing:.04em;background:#f8fafc;border:1px solid #e2e8f0;white-space:nowrap;width:180px">${k}</td>
-      <td style="padding:7px 10px;font-size:13px;color:#1e293b;border:1px solid #e2e8f0">${v}</td>
-    </tr>`).join('')
-
-  // ── Checklist sections
-  const clSections = task.checklists
-    .filter(cl => selectedChecklists.includes(cl.id))
-    .map(cl => {
-      const done = cl.items.filter(i => i.completed).length
-      const total = cl.items.length
-      const clPct = total > 0 ? Math.round(done / total * 100) : 0
-      const itemRows = cl.items.map((it, idx) => `
-        <tr style="background:${idx % 2 === 0 ? '#fff' : '#f8fafc'}">
-          <td style="padding:6px 10px;font-size:11px;color:#94a3b8;font-family:monospace;
-              border:1px solid #e2e8f0;width:36px;text-align:center">${String(idx+1).padStart(2,'0')}</td>
-          <td style="padding:6px 10px;font-size:13px;color:#1e293b;border:1px solid #e2e8f0">${it.text}</td>
-          <td style="padding:6px 10px;text-align:center;border:1px solid #e2e8f0;width:80px">
-            <span style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600;
-              background:${it.completed ? '#dcfce7' : '#fef9c3'};color:${it.completed ? '#166534' : '#854d0e'}">
-              ${it.completed ? '✓ Done' : 'Pending'}
-            </span>
-          </td>
-        </tr>`).join('')
-
-      const sigBlock = cl.requiresSignature
-        ? cl.signature
-          ? `${cl.signature.image ? `<img src="${cl.signature.image}" alt="Signature" style="display:block;height:56px;margin-top:10px">` : ''}<p style="margin:10px 0 0;font-size:12px;color:#166534;background:#dcfce7;
-              padding:8px 12px;border-radius:6px;display:inline-block">
-              ✓ Signed by <strong>${cl.signature.name}</strong> on ${fmt(cl.signature.date)}</p>`
-          : `<p style="margin:10px 0 0;font-size:12px;color:#92400e;background:#fef3c7;
-              padding:8px 12px;border-radius:6px;display:inline-block">⚠ Signature not yet provided</p>`
-        : ''
-
-      return `
-        <h2 style="font-size:14px;font-weight:700;color:#334155;margin:28px 0 4px;
-            padding-bottom:6px;border-bottom:2px solid #e2e8f0">${cl.templateName}</h2>
-        <p style="font-size:12px;color:#64748b;margin:0 0 10px">
-          Assigned to: <strong>${name(cl.assignedTo)}</strong> &nbsp;·&nbsp;
-          ${done}/${total} items complete (${clPct}%)
-        </p>
-        <table style="width:100%;border-collapse:collapse">
-          <thead>
-            <tr style="background:#f8fafc">
-              <th style="padding:7px 10px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;
-                  letter-spacing:.04em;border:1px solid #e2e8f0;text-align:center;width:36px">#</th>
-              <th style="padding:7px 10px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;
-                  letter-spacing:.04em;border:1px solid #e2e8f0;text-align:left">Description</th>
-              <th style="padding:7px 10px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;
-                  letter-spacing:.04em;border:1px solid #e2e8f0;text-align:center;width:80px">Status</th>
-            </tr>
-          </thead>
-          <tbody>${itemRows}</tbody>
-        </table>
-        ${sigBlock}`
-    }).join('')
-
-  return `<!DOCTYPE html><html><head><title>ITP — ${task.name}</title>
-  <style>
-    body{font-family:system-ui,-apple-system,sans-serif;color:#1e293b;padding:32px;max-width:860px;margin:0 auto}
-    @media print{body{padding:20px}@page{margin:15mm}}
-  </style></head><body>
-    <p style="font-size:10px;color:#94a3b8;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em">
-      Inspection &amp; Test Plan</p>
-    <h1 style="font-size:24px;font-weight:800;color:#0f172a;margin:0 0 2px">${task.name}</h1>
-    <p style="font-size:12px;color:#94a3b8;margin:0 0 20px">
-      Exported ${new Date().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-    </p>
-    <table style="width:100%;border-collapse:collapse">${itpRows}</table>
-    ${clSections}
-  </body></html>`
-}
-
-// ── Export modal ──────────────────────────────────────────────────
-function ExportModal({ task, members, onClose }: { task: Task; members: AppUser[]; onClose: () => void }) {
-  const [selectedCl, setSelectedCl] = useState<string[]>([])
-
-  const toggleCl = (id: string) =>
-    setSelectedCl(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
-
-  const handleExport = () => {
-    const html = buildPDF(task, members, selectedCl)
-    const win = window.open('', '_blank')
-    if (!win) return
-    win.document.write(html)
-    win.document.close()
-    win.focus()
-    setTimeout(() => win.print(), 400)
-    onClose()
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl w-full max-w-md">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-600/20 flex items-center justify-center">
-              <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </div>
-            <h2 className="text-base font-bold text-ink">Export as PDF</h2>
-          </div>
-          <button onClick={onClose} className="text-slate-500 hover:text-ink transition-colors">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="px-6 py-5 space-y-5">
-          {/* Always included */}
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Always included</p>
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-700">
-              <div className="w-5 h-5 rounded bg-blue-600 flex items-center justify-center flex-shrink-0">
-                <svg className="w-3 h-3 text-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <span className="text-sm text-slate-300">ITP header fields</span>
-            </div>
-          </div>
-
-          {/* Checklists */}
-          {task.checklists.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  Include checklists
-                </p>
-                <button
-                  onClick={() =>
-                    setSelectedCl(selectedCl.length === task.checklists.length ? [] : task.checklists.map(c => c.id))
-                  }
-                  className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
-                >
-                  {selectedCl.length === task.checklists.length ? 'Deselect all' : 'Select all'}
-                </button>
-              </div>
-              <div className="space-y-2">
-                {task.checklists.map(cl => {
-                  const done = cl.items.filter(i => i.completed).length
-                  const checked = selectedCl.includes(cl.id)
-                  return (
-                    <button
-                      key={cl.id}
-                      onClick={() => toggleCl(cl.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all ${
-                        checked
-                          ? 'bg-coral-tint border-coral'
-                          : 'bg-slate-800/30 border-slate-700 hover:border-slate-500'
-                      }`}
-                    >
-                      <div className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                        checked ? 'bg-blue-600 border-blue-600' : 'border-slate-600'
-                      }`}>
-                        {checked && (
-                          <svg className="w-3 h-3 text-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className="text-sm text-slate-300 truncate block">{cl.templateName}</span>
-                        <span className="text-xs text-slate-600">{done}/{cl.items.length} items complete</span>
-                      </div>
-                      {cl.requiresSignature && (
-                        <span className="text-xs text-amber-500 flex-shrink-0">Sig. req.</span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-3 px-6 py-5 border-t border-slate-800">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm font-medium transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleExport}
-            className="flex-1 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition-colors flex items-center justify-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            Export PDF
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ── Root component ────────────────────────────────────────────────
 const SHEETS: { id: Sheet; label: string; icon: React.ReactNode }[] = [
   {
@@ -697,19 +457,15 @@ export default function TaskTableView({ task, members, onOpenChecklist, onOpenIn
             {sheet === 'checklists' && `${task.checklists.length} row${task.checklists.length !== 1 ? 's' : ''} · 12 columns`}
           </span>
 
-          {/* Export — Details sheet only, managers/admins only */}
-          {sheet === 'details' && canManage && (
-            <button
-              onClick={() => setShowExport(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/15 hover:bg-blue-600/30 border border-blue-600/30 text-blue-400 hover:text-blue-300 text-xs font-semibold transition-all"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              Export PDF
-            </button>
-          )}
+          <button
+            onClick={() => setShowExport(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4" />
+            </svg>
+            Export ITP
+          </button>
         </div>
       </div>
 
@@ -723,10 +479,7 @@ export default function TaskTableView({ task, members, onOpenChecklist, onOpenIn
         {sheet === 'inspections' && <InspectionsSheet task={task} members={members} onOpen={onOpenInspection} />}
       </div>
 
-      {/* Export modal */}
-      {showExport && (
-        <ExportModal task={task} members={members} onClose={() => setShowExport(false)} />
-      )}
+      {showExport && <ExportItpModal task={task} onClose={() => setShowExport(false)} />}
     </div>
   )
 }

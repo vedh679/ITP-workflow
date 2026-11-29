@@ -62,6 +62,13 @@ function Annotated({ ann, children }: { ann: Annotation; children: ReactNode }) 
   )
 }
 
+/** The rows a table block currently shows: what the project team entered, or the template's rows */
+export function tableRows(b: DocBlock, value: string | undefined): string[][] {
+  const cols = (b.columns ?? []).length
+  const base = (b.rows ?? []).map((r) => Array.from({ length: cols }, (_, i) => r[i] ?? ''))
+  return b.tableMode !== 'fill' ? base : (parseRows(value, cols) ?? base)
+}
+
 // A document laid out like a page. Text is fixed; fields are the spaces the project team completes.
 export default function DocumentView({ title, meta, blocks, values = {}, onChange, compact, annotate }: Props) {
   const renderBlock = (b: DocBlock, fillable: boolean): ReactNode => {
@@ -77,7 +84,7 @@ export default function DocumentView({ title, meta, blocks, values = {}, onChang
       const cols = b.columns ?? []
       const base = (b.rows ?? []).map((r) => Array.from({ length: cols.length }, (_, i) => r[i] ?? ''))
       const fixed = b.tableMode !== 'fill'
-      const rows = fixed ? base : (parseRows(values[b.id], cols.length) ?? base)
+      const rows = tableRows(b, values[b.id])
       const editable = fillable && !fixed
       // a column the admin locked stays fixed for the rows they set up; rows the team adds are fully editable
       const locked = (ci: number, ri: number) => fixed || (!!b.colLocked?.[ci] && ri < base.length)
