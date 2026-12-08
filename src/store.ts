@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { startRun, syncRun } from './workflow'
+import { syncRun } from './workflow'
 import { blocksToText, field, heading, para } from './docBlocks'
 import { itpFromTemplate } from './projectDocs'
 import { PRESETS, ROLE_LABEL, permissionLabel, permissionsOf } from './access'
-import type { AppUser, Project, Task, ChecklistTemplate, BmsDocument, Workflow, ProjectDocument, ProjectOrgEntry, TimesheetDay, TimesheetSession, TimesheetSubmission, ProjectDocSubmission, Permission, ProjectRole } from './types'
+import type { AppUser, Project, Task, ChecklistTemplate, BmsDocument, Workflow, ProjectDocument, ProjectOrgEntry, TimesheetDay, TimesheetSession, TimesheetSubmission, ProjectDocSubmission, Permission, ProjectRole, SavedWorkflow } from './types'
 
 interface AppState {
   currentUser: AppUser | null
@@ -36,6 +36,9 @@ interface AppState {
   addTask: (task: Task) => void
   updateTask: (task: Task) => void
   deleteTask: (id: string) => void
+  projectWorkflows: SavedWorkflow[]
+  saveProjectWorkflow: (w: SavedWorkflow) => void
+  deleteProjectWorkflow: (id: string) => void
 
   // Templates
   addTemplate: (template: ChecklistTemplate) => void
@@ -137,7 +140,6 @@ const SAMPLE_TASKS: Task[] = [
     description: 'Inspection and test plan for Building A, Level 3',
     location: 'Building A, Level 3', dueDate: '2026-05-01',
     assignedTo: 'vedh@itp.com', projectId: 'p1',
-    status: 'in-progress',
     checklists: [
       {
         id: 'tc1', templateId: 't1', templateName: 'Site Safety Inspection',
@@ -157,7 +159,7 @@ const SAMPLE_TASKS: Task[] = [
     description: 'Electrical systems test for substation installation',
     location: 'Site B — Substation', dueDate: '2026-06-15',
     assignedTo: 'manager@itp.com', projectId: 'p2',
-    status: 'pending', checklists: [],
+    checklists: [],
     createdAt: new Date().toISOString(),
   },
 ]
@@ -273,6 +275,7 @@ export const useAppStore = create<AppState>()(
       templates: SAMPLE_TEMPLATES,
       bmsDocuments: SAMPLE_BMS,
       workflows: SAMPLE_WORKFLOWS,
+      projectWorkflows: [],
       projectDocuments: SAMPLE_PROJECT_DOCUMENTS,
       projectOrg: SAMPLE_PROJECT_ORG,
       timesheetDays: [],
@@ -288,15 +291,12 @@ export const useAppStore = create<AppState>()(
       updateProject: (p) => set((s) => ({ projects: s.projects.map((x) => x.id === p.id ? p : x) })),
       deleteProject: (id) => set((s) => ({ projects: s.projects.filter((x) => x.id !== id), members: s.members.map((m) => ({ ...m, projectIds: m.projectIds.filter((p) => p !== id) })) })),
 
-      // A task with a workflow starts running it straight away; later changes (e.g. a completed
-      // checklist) move the workflow on automatically.
-      addTask: (task) => set((s) => {
-        const wf = !task.workflowRun && task.workflowId ? s.workflows.find((w) => w.id === task.workflowId) : undefined
-        return { tasks: [...s.tasks, wf ? startRun(task, wf, s.templates) : task] }
-      }),
-      updateTask: (task) => set((s) => ({
-        tasks: s.tasks.map((t) => t.id === task.id ? syncRun(task, s.workflows, s.templates) : t),
-      })),
+      addTask: (task) => set((s) => ({ tasks: [...s.tasks, task] })),
+      // changes such as a completed checklist move the ITP's workflow on automatically
+      updateTask: (task) => set((s) => ({ tasks: s.tasks.map((t) => t.id === task.id ? syncRun(task, s.workflows, s.templates) : t) })),
+      // saving under a name the project already uses replaces that one
+      saveProjectWorkflow: (w) => set((s) => ({ projectWorkflows: [...s.projectWorkflows.filter((x) => !(x.projectId === w.projectId && x.name.toLowerCase() === w.name.toLowerCase())), w] })),
+      deleteProjectWorkflow: (id) => set((s) => ({ projectWorkflows: s.projectWorkflows.filter((x) => x.id !== id) })),
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
 
       addTemplate: (t) => set((s) => ({ templates: [...s.templates, t] })),

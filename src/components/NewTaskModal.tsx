@@ -4,7 +4,7 @@ import type { Task } from '../types'
 import MemberPicker from './MemberPicker'
 import { itpTemplate } from '../projectDocs'
 
-type TaskFields = Omit<Task, 'id' | 'createdAt' | 'checklists' | 'status' | 'projectId'>
+type TaskFields = Omit<Task, 'id' | 'createdAt' | 'checklists' | 'projectId'>
 
 interface Props {
   onAdd: (task: TaskFields) => void
@@ -12,16 +12,13 @@ interface Props {
 }
 
 export default function NewTaskModal({ onAdd, onClose }: Props) {
-  const { members, currentProjectId, workflows, bmsDocuments } = useAppStore()
+  const { members, currentProjectId, bmsDocuments } = useAppStore()
   const template = itpTemplate(bmsDocuments)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [location, setLocation] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [assignedTo, setAssignedTo] = useState('')
-  // New tasks pick up the first workflow by default so the ITP process applies automatically
-  const [workflowId, setWorkflowId] = useState(workflows[0]?.id ?? '')
-
   // Only show members belonging to the active project
   const visibleMembers = currentProjectId
     ? members.filter((m) => m.projectIds.includes(currentProjectId))
@@ -32,7 +29,7 @@ export default function NewTaskModal({ onAdd, onClose }: Props) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!canSubmit) return
-    onAdd({ name: name.trim(), description, location, dueDate, assignedTo, ...(workflowId ? { workflowId } : {}) })
+    onAdd({ name: name.trim(), description, location, dueDate, assignedTo })
   }
 
   return (
@@ -126,18 +123,6 @@ export default function NewTaskModal({ onAdd, onClose }: Props) {
                   ? <>Starts from the BMS library template <span className="font-semibold text-ink">{template.title}</span> ({template.docNumber} · v{template.version}). The ITP gets its own copy, so its content can be adjusted for this ITP.</>
                   : 'The BMS library has no published ITP template yet, so this ITP will not be linked to one.'}
               </p>
-            )}
-
-            {/* Workflow — applied automatically to new tasks */}
-            {workflows.length > 0 && (
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">Workflow</label>
-                <select value={workflowId} onChange={(e) => setWorkflowId(e.target.value)}
-                  className="w-full bg-slate-800 text-slate-100 rounded-xl px-3 py-2.5 border border-slate-700 focus:outline-none focus:border-blue-500 text-sm">
-                  {workflows.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-                  <option value="">No workflow</option>
-                </select>
-              </div>
             )}
 
             {/* Assign to */}

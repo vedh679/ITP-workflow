@@ -2,6 +2,7 @@
 // then written out either as a printable page (PDF) or as an Excel workbook, so both always match.
 import { tableRows } from './components/DocumentView'
 import { afterPhotos, beforePhotos } from './inspections'
+import { itpState, STATE_LABEL } from './itpStatus'
 import { buildXlsx, type XlsxCell, type XlsxSheet } from './xlsx'
 import type { AppUser, ChecklistAttachment, DocBlock, Task } from './types'
 
@@ -64,7 +65,7 @@ export function itpSections(task: Task, members: AppUser[], options: ItpExportOp
       title: 'ITP details', sheet: 'Details',
       parts: [{ kind: 'table', rows: [
         ['ITP name', task.name], ['Description', task.description || '—'], ['Location', task.location || '—'],
-        ['Due date', date(task.dueDate)], ['Responsible person', nameOf(task.assignedTo)], ['Status', task.status],
+        ['Due date', date(task.dueDate)], ['Responsible person', nameOf(task.assignedTo)], ['Status', STATE_LABEL[itpState(task)]],
         ['Checklists', String(task.checklists.length)], ['Inspections', String((task.inspections ?? []).length)], ['Created', date(task.createdAt)],
       ] }],
     })

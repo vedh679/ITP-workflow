@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAppStore } from '../store'
-import { INSPECTION_COLOR } from './TaskMindMap'
+import { INSPECTION_COLOR } from '../inspections'
 import AddInspectionModal from './AddInspectionModal'
 import { can } from '../access'
 import { afterPhotos, beforePhotos, diffInspection, diffIssue, exportInspection, historyEntry, readImages, uid } from '../inspections'

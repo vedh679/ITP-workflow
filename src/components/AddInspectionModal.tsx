@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAppStore } from '../store'
-import { INSPECTION_COLOR } from './TaskMindMap'
+import { INSPECTION_COLOR } from '../inspections'
 import type { Inspection, InspectionType } from '../types'
 
 export const INSPECTION_TYPES: { type: InspectionType; blurb: string }[] = [

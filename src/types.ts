@@ -176,12 +176,12 @@ export interface Task {
   dueDate: string
   assignedTo: string
   projectId: string      // which project this task belongs to
-  status: 'pending' | 'in-progress' | 'completed'
   checklists: TaskChecklist[]
   inspections?: Inspection[]
   createdAt: string
   itp?: TaskItp              // this ITP's own inspection and test plan document (starts from the BMS ITP template)
   workflowId?: string        // workflow applied to this task
+  workflow?: Workflow        // the ITP's own workflow, as the project manager set it up
   workflowRun?: WorkflowRun  // progress through that workflow
 }
 
@@ -288,6 +288,8 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   label: string
   description: string
   checklistTemplateId?: string   // checklist nodes
+  assigneeId?: string            // task and checklist steps: who does it (absent = the ITP's responsible person)
+  assigneeEmail?: string
   approverId?: string            // approval nodes (member id) when approverType is 'member'
   approverType?: 'member' | 'client'   // approval nodes: who decides (default member)
   managerInitiates?: boolean     // project manager must start this step (approvals: default true)
@@ -315,6 +317,24 @@ export interface Workflow {
   edges: WorkflowEdge[]
   createdAt: string
   updatedAt: string
+}
+
+// One step of an ITP's workflow, as the project manager edits it
+export interface FlowStep {
+  id: string
+  kind: 'task' | 'checklist' | 'approval'
+  description?: string
+  label: string
+  assignee: string               // member id, 'client' (approvals only), or '' for the default person
+  checklistTemplateId?: string
+}
+
+// A workflow a project manager saved to reuse on other ITPs in the same project
+export interface SavedWorkflow {
+  id: string
+  projectId: string
+  name: string
+  steps: FlowStep[]
 }
 
 // ── Workflow runs (a workflow applied to a task) ──────────────────

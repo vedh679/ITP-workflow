@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { itpState } from '../itpStatus'
 import { Navigate } from 'react-router-dom'
 import { useAppStore } from '../store'
 import AppHeader from '../components/AppHeader'
@@ -73,7 +74,7 @@ export default function OrganisationPage() {
   if (!canViewOrganisation(currentUser)) return <Navigate to="/home" replace />   // IT doesn't use the organisation chart
   const canEdit = can(currentUser, project, 'org.edit')
 
-  const taskCount = (m: AppUser) => tasks.filter((t) => t.projectId === projectId && t.assignedTo === m.email && t.status !== 'completed').length
+  const taskCount = (m: AppUser) => tasks.filter((t) => t.projectId === projectId && t.assignedTo === m.email && itpState(t) !== 'done').length
   const count = (role: AppUser['role']) => team.filter((m) => m.role === role).length
 
   const renderCard = (n: OrgNode) => {

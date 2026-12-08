@@ -45,14 +45,14 @@ export default function AppHeader({ active }: { active: Active }) {
   const pill = 'px-3 py-1.5 xl:px-4 rounded-full text-sm font-medium transition-colors whitespace-nowrap'
 
   return (
-    <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 xl:gap-4 px-4 lg:px-10 py-3 flex-shrink-0">
+    <header className="flex flex-wrap justify-between md:grid md:grid-cols-[1fr_auto_1fr] items-center gap-2 xl:gap-4 px-4 lg:px-10 py-3 flex-shrink-0">
       <div className="flex items-center gap-3 justify-self-start">
         <Logo size={32} />
         {active !== 'none' && <ProjectSwitcher variant="header" />}
       </div>
 
       {active === 'none' ? <div /> : (
-      <nav className="flex items-center gap-1 bg-slate-800 rounded-full p-0.5">
+      <nav className="order-last w-full md:order-none md:w-auto overflow-x-auto flex items-center gap-1 bg-slate-800 rounded-full p-0.5">
         {tabs.map((t) => {
           const dot = t.badge ? <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-coral text-white text-[11px] font-bold">{t.badge}</span> : null
           return t.key === active

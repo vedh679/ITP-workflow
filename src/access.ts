@@ -61,7 +61,7 @@ export const PERMISSION_GROUPS: { area: string; items: { key: Permission; label:
     { key: 'inspection.manage', label: 'Manage', covers: 'Add, edit, delete, delete snags' },
     { key: 'inspection.raise', label: 'Raise snags', covers: 'Record new snags' },
   ] },
-  { area: 'Workflow', items: [{ key: 'workflow.run', label: 'Run', covers: 'Start, next stage, client decision' }] },
+  { area: 'Workflow', items: [{ key: 'workflow.run', label: 'Assign & run', covers: "Set an ITP's workflow, next stage, client decision" }] },
   { area: 'Document Register', items: [
     { key: 'register.add', label: 'Add & archive', covers: 'Add from library, archive, restore' },
     { key: 'register.edit', label: 'Edit & update', covers: 'Fill in, drafts, library updates, submit' },

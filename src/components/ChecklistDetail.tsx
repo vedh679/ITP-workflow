@@ -12,50 +12,7 @@ interface Props {
   onDelete?: () => void   // managers/admins only
 }
 
-type Step = 1 | 2 | 3
-
-// ── Step indicator ────────────────────────────────────────────────
-function StepBar({ step, requiresSignature }: { step: Step; requiresSignature: boolean }) {
-  const steps = [
-    { n: 1 as Step, label: 'Checks' },
-    { n: 2 as Step, label: 'Attachments' },
-    { n: 3 as Step, label: requiresSignature ? 'Sign off' : 'Complete' },
-  ]
-  return (
-    <div className="flex items-center justify-center gap-0">
-      {steps.map((s, idx) => {
-        const done = step > s.n
-        const active = step === s.n
-        return (
-          <div key={s.n} className="flex items-center">
-            {/* Connector line */}
-            {idx > 0 && (
-              <div className={`w-16 h-px mx-1 transition-colors duration-300 ${done || (step >= s.n) ? 'bg-blue-500' : 'bg-slate-700'}`} />
-            )}
-            <div className="flex flex-col items-center gap-1.5">
-              <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 ${
-                done    ? 'bg-green-500 text-white' :
-                active  ? 'bg-blue-600 text-white ring-4 ring-blue-500/30' :
-                          'bg-slate-800 text-slate-500 border border-slate-700'
-              }`}>
-                {done ? (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                  </svg>
-                ) : s.n}
-              </div>
-              <span className={`text-xs font-medium transition-colors ${
-                active ? 'text-ink' : done ? 'text-green-400' : 'text-slate-600'
-              }`}>{s.label}</span>
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-// ── Page 1 — Checks ───────────────────────────────────────────────
+// ── Checks ───────────────────────────────────────────────
 function PageChecks({
   checklist,
   onToggle,
@@ -67,8 +24,8 @@ function PageChecks({
   const total = checklist.items.length
 
   return (
-    <div className="flex-1 overflow-y-auto px-8 py-6">
-      <div className="max-w-2xl mx-auto">
+    <section>
+      <div>
         {/* Summary pill */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-ink">Inspection Checks</h2>
@@ -128,11 +85,11 @@ function PageChecks({
           ))}
         </div>
       </div>
-    </div>
+    </section>
   )
 }
 
-// ── Page 2 — Attachments ──────────────────────────────────────────
+// ── Photos and files ──────────────────────────────────────────
 function PageAttachments({
   checklist,
   onAddAttachments,
@@ -178,8 +135,8 @@ function PageAttachments({
   const isImage = (mimeType: string) => mimeType.startsWith('image/')
 
   return (
-    <div className="flex-1 overflow-y-auto px-8 py-6">
-      <div className="max-w-2xl mx-auto">
+    <section>
+      <div>
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-xl font-bold text-ink">Attachments</h2>
           <span className="text-xs text-slate-500 font-medium px-3 py-1 bg-slate-800 rounded-full">Optional</span>
@@ -270,11 +227,11 @@ function PageAttachments({
           </div>
         )}
       </div>
-    </div>
+    </section>
   )
 }
 
-// ── Page 3 — Sign off / Complete ──────────────────────────────────
+// ── Sign-off ──────────────────────────────────
 function PageSignOff({
   checklist,
   canSign,
@@ -289,61 +246,12 @@ function PageSignOff({
   onClearSignature: () => void
 }) {
   const isSigned = !!checklist.signature
-  const allDone = checklist.items.every((i) => i.completed)
+  if (!checklist.requiresSignature) return null
 
-  if (!checklist.requiresSignature) {
-    // No signature needed — just a completion summary
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center px-8 py-6">
-        <div className="max-w-md text-center">
-          <div className={`w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center ${
-            allDone ? 'bg-green-500/20' : 'bg-amber-500/20'
-          }`}>
-            {allDone ? (
-              <svg className="w-10 h-10 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            ) : (
-              <svg className="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-            )}
-          </div>
-          <h2 className="text-2xl font-bold text-ink mb-2">
-            {allDone ? 'All checks complete!' : 'Incomplete checks'}
-          </h2>
-          <p className="text-slate-400 text-sm">
-            {allDone
-              ? 'Every inspection item has been verified. You can now close this checklist.'
-              : `${checklist.items.filter((i) => !i.completed).length} item(s) are still unchecked. You can still close, but the checklist won't be marked complete.`}
-          </p>
-        </div>
-      </div>
-    )
-  }
-
-  // Signature required
   return (
-    <div className="flex-1 flex flex-col items-center justify-center px-8 py-6">
-      <div className="max-w-md w-full">
-        <div className="text-center mb-8">
-          <div className={`w-16 h-16 rounded-3xl mx-auto mb-4 flex items-center justify-center ${
-            isSigned ? 'bg-green-500/20' : 'bg-amber-500/20'
-          }`}>
-            <svg className={`w-8 h-8 ${isSigned ? 'text-green-400' : 'text-amber-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-            </svg>
-          </div>
-          <h2 className="text-2xl font-bold text-ink mb-2">
-            {isSigned ? 'Signed off' : 'Sign off required'}
-          </h2>
-          <p className="text-slate-400 text-sm">
-            {isSigned
-              ? 'This checklist has been signed and is ready to close.'
-              : 'This checklist requires an authorised signature before it can be completed.'}
-          </p>
-        </div>
+    <section>
+      <div>
+        <h2 className="text-xl font-bold text-ink mb-3">Sign-off</h2>
 
         {isSigned && checklist.signature ? (
           <div className="bg-green-950/30 border border-green-800/40 rounded-3xl p-5">
@@ -376,18 +284,17 @@ function PageSignOff({
                 <button type="button" onClick={onSign} className="w-full py-3 rounded-full bg-ink hover:bg-ink-soft text-white text-sm font-bold transition-colors">Sign</button>
                 <p className="text-xs text-slate-500 mt-2">Adds your stored signature, your name and the time.</p>
               </>
-            ) : <p className="text-sm text-slate-500">Only the assignee, or someone with "Sign off" permission, can sign this checklist.</p>}
+            ) : <p className="text-sm text-slate-500">{checklist.items.every((i) => i.completed) ? 'Only the assignee, or someone with "Sign off" permission, can sign this checklist.' : 'Complete all checks to sign.'}</p>}
           </div>
         )}
       </div>
-    </div>
+    </section>
   )
 }
 
-// ── Main wizard ───────────────────────────────────────────────────
+// ── The checklist, on one page ───────────────────────────────────────────────────
 export default function ChecklistDetail({ task, checklist, onClose, onDelete }: Props) {
   const { members, currentUser, updateTask } = useAppStore()
-  const [step, setStep] = useState<Step>(1)
   const [menuOpen, setMenuOpen] = useState(false)
   const [showReassign, setShowReassign] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -523,15 +430,13 @@ export default function ChecklistDetail({ task, checklist, onClose, onDelete }: 
     setTimeout(() => { win.print() }, 400)
   }
 
-  const canFinish = !liveChecklist.requiresSignature || !!liveChecklist.signature
-
   return (
     <div className="absolute inset-0 z-20 bg-slate-950 flex flex-col" onClick={() => { if (menuOpen) setMenuOpen(false) }}>
 
       {/* ── Top bar ── */}
       <div className="flex-shrink-0 px-6 pt-5 pb-4 border-b border-slate-800">
         {/* Row 1: back + task name + assigned pill + actions menu */}
-        <div className="flex items-center gap-3 mb-5">
+        <div className="flex items-center gap-3 flex-wrap">
           <button
             onClick={onClose}
             className="flex items-center gap-1.5 text-slate-400 hover:text-ink transition-colors text-sm font-medium flex-shrink-0"
@@ -630,8 +535,6 @@ export default function ChecklistDetail({ task, checklist, onClose, onDelete }: 
           )}
         </div>
 
-        {/* Row 2: step bar */}
-        <StepBar step={step} requiresSignature={liveChecklist.requiresSignature} />
       </div>
 
       {/* ── Reassign modal ── */}
@@ -689,75 +592,14 @@ export default function ChecklistDetail({ task, checklist, onClose, onDelete }: 
         </div>
       )}
 
-      {/* ── Page content ── */}
-      {step === 1 && (
-        <PageChecks checklist={liveChecklist} onToggle={toggleItem} />
-      )}
-      {step === 2 && (
-        <PageAttachments
-          checklist={liveChecklist}
-          onAddAttachments={addAttachments}
-          onRemoveAttachment={removeAttachment}
-          readOnly={!canComplete}
-        />
-      )}
-      {step === 3 && (
-        <PageSignOff
-          checklist={liveChecklist}
-          canSign={canSign}
-          canClear={canClear}
-          onSign={sign}
-          onClearSignature={clearSignature}
-        />
-      )}
-      {needSignature && <SignatureModal onClose={() => setNeedSignature(false)} />}
-
-      {/* ── Bottom navigation ── */}
-      <div className="flex-shrink-0 px-8 py-5 border-t border-slate-800 flex items-center justify-between">
-        {/* Back */}
-        {step > 1 ? (
-          <button
-            onClick={() => setStep((s) => (s - 1) as Step)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:text-ink hover:border-slate-500 text-sm font-medium transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            Back
-          </button>
-        ) : (
-          <div /> // spacer
-        )}
-
-        {/* Right action */}
-        {step < 3 ? (
-          <button
-            onClick={() => setStep((s) => (s + 1) as Step)}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition-colors"
-          >
-            Continue
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        ) : (
-          <button
-            onClick={onClose}
-            disabled={!canFinish}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-              canFinish
-                ? 'bg-green-600 hover:bg-green-700 text-white'
-                : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-            }`}
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-            </svg>
-            {canFinish ? 'Finish & close' : 'Signature required'}
-          </button>
-        )}
+      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+        <div className="max-w-2xl mx-auto space-y-8">
+          <PageChecks checklist={liveChecklist} onToggle={toggleItem} />
+          <PageAttachments checklist={liveChecklist} onAddAttachments={addAttachments} onRemoveAttachment={removeAttachment} readOnly={!canComplete} />
+          <PageSignOff checklist={liveChecklist} canSign={canSign && liveChecklist.items.every((i) => i.completed)} canClear={canClear} onSign={sign} onClearSignature={clearSignature} />
+        </div>
       </div>
-
+      {needSignature && <SignatureModal onClose={() => setNeedSignature(false)} />}
     </div>
   )
 }

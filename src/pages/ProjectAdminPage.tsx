@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { itpState } from '../itpStatus'
 import { Navigate } from 'react-router-dom'
 import { useAppStore } from '../store'
 import AppHeader from '../components/AppHeader'
@@ -34,7 +35,7 @@ export default function ProjectAdminPage() {
   const openWork = (m: AppUser) => {
     const mine = tasks.filter((t) => t.projectId === project.id)
     return {
-      itps: mine.filter((t) => t.assignedTo === m.email && t.status !== 'completed').length,
+      itps: mine.filter((t) => t.assignedTo === m.email && itpState(t) !== 'done').length,
       checklists: mine.flatMap((t) => t.checklists).filter((c) => c.assignedTo === m.email && !c.items.every((i) => i.completed)).length,
       snags: mine.flatMap((t) => t.inspections ?? []).flatMap((i) => i.issues).filter((i) => i.assignedTo === m.email && i.status !== 'closed').length,
     }

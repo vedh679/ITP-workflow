@@ -1,4 +1,8 @@
-import type { ChecklistAttachment, Inspection, InspectionIssue, IssueChange, IssueHistoryEntry, AppUser, Task } from './types'
+import type { ChecklistAttachment, Inspection, InspectionIssue, IssueChange, IssueHistoryEntry, AppUser, Task, InspectionType } from './types'
+
+export const INSPECTION_COLOR: Record<InspectionType, string> = {
+  'QICC': '#E2634B', 'NOWRI': '#0B0B0B', 'Joint Inspection': '#D97706', 'Quality Inspection': '#6B6B6B',
+}
 
 export const uid = (p: string) => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 

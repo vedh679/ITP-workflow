@@ -1,4 +1,5 @@
 import { Navigate, useNavigate } from 'react-router-dom'
+import { itpState } from '../itpStatus'
 import { useAppStore } from '../store'
 import AppHeader from '../components/AppHeader'
 import { pendingDocs, reviewsDueIn } from '../projectDocs'
@@ -44,7 +45,7 @@ export default function HomePage() {
   // Headline numbers for the tasks this person can see
   const scoped = tasks.filter((t) => t.projectId === currentProjectId)
   const today = new Date().toISOString().slice(0, 10)
-  const active = scoped.filter((t) => t.status !== 'completed')
+  const active = scoped.filter((t) => itpState(t) !== 'done')
   const awaiting = scoped.filter((t) => t.workflowRun?.status === 'awaiting-initiation')
   const allChecklists = scoped.flatMap((t) => t.checklists)
   const doneChecklists = allChecklists.filter(isChecklistComplete)
