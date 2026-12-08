@@ -10,6 +10,7 @@ import { can, canAccessRegister, isProjectAdmin } from '../access'
 import { SignatureModal } from '../components/Signature'
 import SubmissionPanel from '../components/SubmissionPanel'
 import type { BmsCategory, DocBlock, ProjectDocument } from '../types'
+import { askConfirm, notify } from '../dialogs'
 
 // A project's document register: the documents this project has created by pulling templates in
 // from the BMS library. Each one is the project's own copy — with its own title and reference,
@@ -339,11 +340,11 @@ export default function DocumentsPage() {
                     <div className="flex gap-2">
                       {isActive(inst)
                         ? <>
-                            <button onClick={() => { if (window.confirm(`Archive "${selected.name}" (${seqLabel(inst.sequence)})? It leaves the active register but is kept, and can be restored.`)) { updateProjectDocument(inst.id, { status: 'archived' }); setNotice(`"${selected.name}" archived.`) } }}
+                            <button onClick={async () => { if (await askConfirm(`Archive "${selected.name}" (${seqLabel(inst.sequence)})? It leaves the active register but is kept, and can be restored.`, 'Archive')) { updateProjectDocument(inst.id, { status: 'archived' }); setNotice(`"${selected.name}" archived.`) } }}
                               className="px-4 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold">Archive</button>
                           </>
                         : <button onClick={() => {
-                              if (versionOnly && active.some((j) => j.instance.bmsDocumentId === inst.bmsDocumentId)) { window.alert('This form is already in the register.'); return }
+                              if (versionOnly && active.some((j) => j.instance.bmsDocumentId === inst.bmsDocumentId)) { notify('This form is already in the register.'); return }
                               updateProjectDocument(inst.id, { status: 'active' }); setShowArchived(false); setNotice(`"${selected.name}" restored.`) }}
                             className="px-4 py-1.5 rounded-full bg-ink text-white text-sm font-semibold">Restore</button>}
                     </div>

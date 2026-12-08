@@ -7,6 +7,7 @@ import { isProjectAdmin, roleChip, roleChipSelected, roleIn, ROLE_DESCRIPTION, R
 import PermissionsGrid from '../components/PermissionsGrid'
 import { TEAM_OPTIONS } from '../teams'
 import type { AppUser, ProjectRole, TeamType } from '../types'
+import { askConfirm } from '../dialogs'
 
 // The project admin (appointed by IT) controls who has access to their project.
 // They add people, set what each one can do, and take access away.
@@ -74,10 +75,10 @@ export default function ProjectAdminPage() {
     setDraft(null)
   }
 
-  const remove = (m: AppUser) => {
+  const remove = async (m: AppUser) => {
     const w = openWork(m)
     const left = [w.itps && `${w.itps} open ITP(s)`, w.checklists && `${w.checklists} unfinished checklist(s)`, w.snags && `${w.snags} open snag(s)`].filter(Boolean).join(', ')
-    if (!window.confirm(`Remove ${m.name}'s access to ${project.name}?${left ? `\n\nStill assigned to them: ${left}. These stay assigned until you reassign them.` : ''}`)) return
+    if (!await askConfirm(`Remove ${m.name}'s access to ${project.name}?${left ? `\n\nStill assigned to them: ${left}. These stay assigned until you reassign them.` : ''}`, 'Remove access')) return
     updateMember({ ...m, projectIds: m.projectIds.filter((id) => id !== project.id) })
     const { [m.id]: _r, ...roles } = project.roles ?? {}
     const { [m.id]: _p, ...permissions } = project.permissions ?? {}

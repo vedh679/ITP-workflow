@@ -6,6 +6,7 @@ import BmsPanel from './BmsPanel'
 import WorkflowPanel from './WorkflowPanel'
 import type { AppUser, Project, UserRole } from '../types'
 import { canAdministerSystem, roleChip, roleIn, ROLE_LABEL } from '../access'
+import { askConfirm } from '../dialogs'
 
 // ─────────────────────────────────────────────────────────────────
 // Helpers
@@ -110,8 +111,9 @@ function ProjectsPanel() {
     setEditing(null); setIsNew(false)
   }
 
-  const handleDelete = (id: string) => {
-    if (!confirm('Delete this project? ITPs assigned to it will still exist.')) return
+  const handleDelete = async (id: string) => {
+    const name = projects.find((p) => p.id === id)?.name ?? 'this project'
+    if (!await askConfirm(`Delete ${name}? Everyone loses access to it. Its ITPs are kept but can no longer be opened.`, 'Delete project')) return
     deleteProject(id)
     setSelectedId(projects.find((p) => p.id !== id)?.id ?? null)
   }

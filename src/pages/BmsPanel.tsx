@@ -8,6 +8,7 @@ import { DEFAULT_REVIEW_MONTHS, fmtDate, nextReviewDue, reviewState, reviewsDue 
 import { seqLabel, usageOf, versionProblem } from '../projectDocs'
 import DocumentEditor from '../components/DocumentEditor'
 import DocumentView from '../components/DocumentView'
+import { askConfirm, notify } from '../dialogs'
 
 // ─────────────────────────────────────────────────────────────────
 // BMS (Business Management System) — core document templates with
@@ -346,8 +347,8 @@ export default function BmsPanel() {
     setNotice('Copied as a new draft. Give it a document number, make your changes, then publish.')
   }
 
-  const discardPending = () => {
-    if (!selected?.pending || !window.confirm('Discard the saved draft of the next version? The published version is not affected.')) return
+  const discardPending = async () => {
+    if (!selected?.pending || !await askConfirm('Discard the saved draft of the next version? The published version is not affected.', 'Discard draft')) return
     updateBms({ ...selected, pending: undefined }); setNotice('Draft discarded.')
   }
 
@@ -367,15 +368,15 @@ export default function BmsPanel() {
     setSelectedId(draft.id)
     setDraft(null)
   }
-  const remove = () => {
+  const remove = async () => {
     // a template that projects have built documents from can't be deleted out from under them
     // archived copies count too: their past revisions are rebuilt from this template's versions
     const inUse = selected && !isChecklist ? projectDocuments.filter((d) => d.bmsDocumentId === selected.id) : []
     if (selected && inUse.length > 0) {
-      window.alert(`"${selected.title}" is used by ${inUse.length} project document${inUse.length === 1 ? '' : 's'} (${[...new Set(inUse.map((d) => projects.find((p) => p.id === d.projectId)?.name ?? 'a project'))].join(', ')}), including any archived ones, so it can't be deleted. Publish a new version instead.`)
+      notify(`"${selected.title}" is used by ${inUse.length} project document${inUse.length === 1 ? '' : 's'} (${[...new Set(inUse.map((d) => projects.find((p) => p.id === d.projectId)?.name ?? 'a project'))].join(', ')}), including any archived ones, so it can't be deleted. Publish a new version instead.`)
       return
     }
-    if (!selected || !window.confirm(`Delete "${selected.title}" and all its archived versions?`)) return
+    if (!selected || !await askConfirm(`Delete "${selected.title}" and all its archived versions?`, 'Delete')) return
     deleteDoc(selected.id)
     setSelectedId(null)
   }

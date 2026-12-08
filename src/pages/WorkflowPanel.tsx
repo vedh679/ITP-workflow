@@ -12,6 +12,7 @@ import '@xyflow/react/dist/style.css'
 import { useAppStore } from '../store'
 import { KIND_META, YES, NO, nodeTypes, toFlowEdge, type WfNode } from '../components/WorkflowFlow'
 import type { Workflow, WorkflowNodeData, WorkflowNodeKind } from '../types'
+import { askConfirm } from '../dialogs'
 
 // ─────────────────────────────────────────────────────────────────
 // Workflow builder — ITP process flow diagrams with procedures,
@@ -111,8 +112,8 @@ function WorkflowEditor({ workflow }: { workflow: Workflow }) {
     setNodes((ns) => ns.filter((n) => n.id !== selected.id))
     setEdges((es) => es.filter((e) => e.source !== selected.id && e.target !== selected.id))
   }
-  const removeWorkflow = () => {
-    if (window.confirm(`Delete workflow "${workflow.name}"?`)) deleteWorkflow(workflow.id)
+  const removeWorkflow = async () => {
+    if (await askConfirm(`Delete workflow "${workflow.name}"?`, 'Delete')) deleteWorkflow(workflow.id)
   }
 
   const input = 'w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-ink placeholder-slate-500 focus:outline-none focus:border-purple-500'

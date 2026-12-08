@@ -5,6 +5,7 @@ import AddInspectionModal from './AddInspectionModal'
 import { can } from '../access'
 import { afterPhotos, beforePhotos, diffInspection, diffIssue, exportInspection, historyEntry, readImages, uid } from '../inspections'
 import type { ChecklistAttachment, Inspection, InspectionIssue, IssueSeverity, IssueStatus, Task } from '../types'
+import { askConfirm } from '../dialogs'
 
 interface Props {
   task: Task
@@ -159,14 +160,14 @@ export default function InspectionDetail({ task, inspection, onClose, onDelete }
       history: [...(x.history ?? []), historyEntry(me, 'reopened', 'Issue reopened — after photos cleared (earlier ones stay in the history)', { changes: [{ field: 'Status', from: 'Closed', to: 'Open' }] })],
     }))
 
-  const deleteIssue = (i: InspectionIssue) => {
-    if (!window.confirm(`Delete "${i.title}"? This is recorded in the inspection activity.`)) return
+  const deleteIssue = async (i: InspectionIssue) => {
+    if (!await askConfirm(`Delete "${i.title}"? This is recorded in the inspection activity.`, 'Delete')) return
     saveInspection({ ...live, issues: live.issues.filter((x) => x.id !== i.id), log: log(`Issue deleted: "${i.title}" (${STATUS[i.status].label})`) })
   }
 
-  const toggleComplete = () => {
+  const toggleComplete = async () => {
     if (!locked && counts.open + counts['in-progress'] > 0 &&
-      !window.confirm(`${counts.open + counts['in-progress']} issue(s) are still open. Mark the inspection complete anyway?`)) return
+      !await askConfirm(`${counts.open + counts['in-progress']} issue(s) are still open. Mark the inspection complete anyway?`, 'Mark complete')) return
     saveInspection({ ...live, status: locked ? 'open' : 'completed', completedAt: locked ? undefined : new Date().toISOString(),
       log: log(locked ? 'Inspection reopened' : 'Inspection marked complete') })
   }

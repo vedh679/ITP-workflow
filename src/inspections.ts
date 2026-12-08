@@ -1,3 +1,4 @@
+import { notify } from './dialogs'
 import type { ChecklistAttachment, Inspection, InspectionIssue, IssueChange, IssueHistoryEntry, AppUser, Task, InspectionType } from './types'
 
 export const INSPECTION_COLOR: Record<InspectionType, string> = {
@@ -126,7 +127,7 @@ export function buildInspectionHtml(task: Task, insp: Inspection, members: AppUs
 
 export function exportInspection(task: Task, insp: Inspection, members: AppUser[], exportedBy: string) {
   const win = window.open('', '_blank')
-  if (!win) { window.alert('Allow pop-ups for this site to export the inspection.'); return }
+  if (!win) { notify('Allow pop-ups for this site to export the inspection.'); return }
   win.document.write(buildInspectionHtml(task, insp, members, exportedBy))
   win.document.close()
   win.focus()

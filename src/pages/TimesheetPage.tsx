@@ -5,6 +5,7 @@ import AppHeader from '../components/AppHeader'
 import { canAccessTimesheet, isCentral } from '../access'
 import { addDays, fmtHours, fromISO, projectCodeOf, rangeLabel, sessionHours, sessionProblem, shiftMonth, toISO, weekDays, weekStartOf } from '../timesheet'
 import type { TimesheetSession } from '../types'
+import { askConfirm } from '../dialogs'
 
 // A weekly timesheet laid out as a table: one row per day, two halves per day, and in each half
 // the IN time, OUT time and project code. Cells are filled in directly and save as you type.
@@ -63,9 +64,9 @@ export default function TimesheetPage() {
   const prevDays = weekDays(addDays(weekStart, -7))
   const prevHasData = prevDays.some((d) => sessionsOf(d).some((x) => x.in || x.out || x.code))
   const [copied, setCopied] = useState('')
-  const copyPreviousWeek = () => {
+  const copyPreviousWeek = async () => {
     const thisHasData = days.some((d) => sessionsOf(d).some((x) => x.in || x.out || x.code))
-    if (thisHasData && !window.confirm('This week already has entries. Replace them with last week\'s?')) return
+    if (thisHasData && !await askConfirm('This week already has entries. Replace them with last week\'s?', 'Replace')) return
     days.forEach((d, i) => {
       const src = sessionsOf(prevDays[i])
       set(d, 0, { ...src[0] }); set(d, 1, { ...src[1] })
